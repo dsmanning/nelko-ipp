@@ -1,0 +1,9 @@
+--- a/server/ipp.c
++++ b/server/ipp.c
+@@ -1412,5 +1412,5 @@
+     return ("image/png");
+-  else if (!memcmp(header, "RAS2", 4))
++  else if (!memcmp(header, "RaS2PwgR", 8) || !memcmp(header, "RAS2", 4))
+     return ("image/pwg-raster");
+   else if (!memcmp(header, "UNIRAST", 8))
+     return ("image/urf");

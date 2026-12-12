@@ -1,0 +1,3 @@
+#!/bin/sh
+export PYTHONPATH=/usr/lib/nelko-pm230
+exec /usr/bin/python3 -m nelko_ipp.cups_backend "$@"

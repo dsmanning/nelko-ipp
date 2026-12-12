@@ -1,0 +1,9 @@
+Package: nelko-pm230-cups-driver
+Version: 0.1.0
+Section: text
+Priority: optional
+Architecture: all
+Depends: bluez, cups, python3, python3-pil, poppler-utils
+Maintainer: Local PM230 Driver <root@localhost>
+Description: Native CUPS filter and Bluetooth backend for Nelko PM230
+ Prints PDF, PNG, and JPEG files to a paired PM230 over Bluetooth Classic.

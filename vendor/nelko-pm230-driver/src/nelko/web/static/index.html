@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nelko</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+  <h1>nelko</h1>
+
+  <!-- No port picker: naming a device by hand is --port or NELKO_PORT, which
+       bypass discovery entirely. What the page can usefully answer is the
+       question a picker never could -- is the printer reachable right now. -->
+  <section id="status">
+    <p id="status-line" aria-live="polite">printer not checked yet</p>
+    <button type="button" id="check">Check printer</button>
+  </section>
+
+  <nav id="modes" role="tablist" aria-label="what to print">
+    <button type="button" role="tab" aria-selected="true" data-mode="text">Text</button>
+    <button type="button" role="tab" aria-selected="false" data-mode="image">Image</button>
+    <button type="button" role="tab" aria-selected="false" data-mode="qr">QR</button>
+    <button type="button" role="tab" aria-selected="false" data-mode="barcode">Barcode</button>
+  </nav>
+
+  <form id="label">
+    <fieldset data-fields="text">
+      <label for="text-body">Text</label>
+      <textarea id="text-body" name="text" rows="3"></textarea>
+
+      <label for="text-size">Size</label>
+      <input id="text-size" name="size" type="number" value="40" min="8" max="200">
+
+      <!-- Buttons rather than a select: three choices, one tap, and the tap
+           target stays big enough to hit while holding the printer. -->
+      <span class="group-label">Align</span>
+      <div id="align" class="segmented" role="group" aria-label="Text alignment">
+        <button type="button" aria-pressed="true" data-align="left">Left</button>
+        <button type="button" aria-pressed="false" data-align="center">Center</button>
+        <button type="button" aria-pressed="false" data-align="right">Right</button>
+      </div>
+    </fieldset>
+
+    <fieldset data-fields="image" hidden>
+      <label for="image-file">Image</label>
+      <input id="image-file" name="image" type="file" accept="image/*">
+
+      <span class="group-label">Rotate</span>
+      <div id="rotate" class="segmented" role="group" aria-label="Image rotation">
+        <button type="button" aria-pressed="true" data-rotate="0">0°</button>
+        <button type="button" aria-pressed="false" data-rotate="90">90°</button>
+        <button type="button" aria-pressed="false" data-rotate="180">180°</button>
+        <button type="button" aria-pressed="false" data-rotate="270">270°</button>
+      </div>
+    </fieldset>
+
+    <fieldset data-fields="qr" hidden>
+      <label for="qr-data">Data</label>
+      <input id="qr-data" type="text" placeholder="https://example.com">
+    </fieldset>
+
+    <fieldset data-fields="barcode" hidden>
+      <label for="barcode-data">Data</label>
+      <input id="barcode-data" type="text" placeholder="ABC-12345">
+      <label for="symbology">Symbology</label>
+      <select id="symbology" name="symbology">
+        <option>code128</option>
+        <option>code39</option>
+        <option>ean13</option>
+        <option>upca</option>
+      </select>
+    </fieldset>
+
+    <!-- Three nested elements for one sheet of paper: #preview-lift carries the
+         shadow, because the scallop mask on #preview-sheet would clip a
+         box-shadow of its own. See style.css. -->
+    <figure id="preview" data-state="empty">
+      <div id="preview-width" aria-hidden="true">48 mm</div>
+      <div id="preview-lift">
+        <div id="preview-sheet"><img id="preview-image" alt=""></div>
+      </div>
+      <figcaption id="preview-caption"></figcaption>
+    </figure>
+
+    <label id="allow-long" hidden>
+      <input type="checkbox" id="allow-long-box"> print it anyway
+    </label>
+
+    <button type="submit" id="print">Print</button>
+    <p id="result" aria-live="polite"></p>
+  </form>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

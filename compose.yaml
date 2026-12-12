@@ -1,0 +1,27 @@
+services:
+  nelko-ipp:
+    build: .
+    image: nelko-ipp:local
+    init: true
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      IPP_ADDRESS: ${IPP_ADDRESS:-}
+      IPP_PORT: ${IPP_PORT:-631}
+      NELKO_PORT: ${NELKO_PORT:-}
+      NELKO_RFCOMM_CHANNEL: ${NELKO_RFCOMM_CHANNEL:-1}
+      NELKO_MODEL: pm230
+  nelko-ipp-pm270:
+    profiles: [pm270]
+    build: .
+    image: nelko-ipp:local
+    init: true
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      IPP_ADDRESS: ${IPP_ADDRESS:-}
+      IPP_PORT: ${PM270_IPP_PORT:-8631}
+      NELKO_PORT: ${PM270_NELKO_PORT:-}
+      NELKO_RFCOMM_CHANNEL: ${PM270_RFCOMM_CHANNEL:-1}
+      NELKO_MODEL: pm270
+      PM270_KEEPALIVE: ${PM270_KEEPALIVE:-0}

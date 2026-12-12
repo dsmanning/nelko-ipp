@@ -1,0 +1,25 @@
+--- a/server/job.c
++++ b/server/job.c
+@@ -698,6 +698,11 @@
+     * Execute a command with the job spool file and wait for it to complete...
+     */
+ 
+-    serverTransformJob(NULL, job, job->printer->pinfo.command, job->printer->pinfo.output_format, SERVER_TRANSFORM_COMMAND);
++    if (serverTransformJob(NULL, job, job->printer->pinfo.command, job->printer->pinfo.output_format, SERVER_TRANSFORM_COMMAND))
++    {
++      cupsRWLockWrite(&job->rwlock);
++      job->state = IPP_JSTATE_ABORTED;
++      cupsRWUnlock(&job->rwlock);
++    }
+   }
+   else if (job->printer->pinfo.proxy_group != SERVER_GROUP_NONE)
+--- a/server/transform.c
++++ b/server/transform.c
+@@ -428,5 +428,7 @@
+ 
+ 	    process_attr_message(job, line, mode);
+ 	  }
++	  else if (!strncmp(line, "ERROR:", 6))
++	    serverLogJob(SERVER_LOGLEVEL_ERROR, job, "%s: %s", command, line);
+ 	  else
+ 	    serverLogJob(SERVER_LOGLEVEL_DEBUG, job, "%s: %s", command, line);

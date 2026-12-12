@@ -1,0 +1,290 @@
+/* "Bench": the page is the work surface and the label is the only white object
+   on it, so the eye lands on the thing that costs paper to get wrong. Every
+   other control is set one step off the ground and left there.
+
+   Two rules here are about correctness rather than taste, and must survive any
+   restyle: 16px inputs so iOS does not zoom the viewport on focus, and
+   pixelated preview scaling so a 1-bit bitmap is not shown smoothed.
+
+   Type is a system stack because the design spec rules out a CDN -- a machine
+   driving a Bluetooth printer should not need internet to render its own page.
+   Shipping a woff2 in static/fonts/ is the upgrade path, not a link tag. */
+:root {
+  color-scheme: light;
+
+  --bench:  #D7D4C9;   /* the work surface */
+  --panel:  #E3E0D7;   /* recessed field backgrounds */
+  --ink:    #191A16;
+  --muted:  #6A6C61;
+  --rule:   #B6B2A5;
+  --accent: #17514C;   /* load-bearing: Print, and a reachable printer */
+  --alert:  #8C3A24;   /* semantic only, never decoration */
+  --paper:  #FFFFFF;
+
+  --ui:   system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+/* Mode switching is `fieldset.hidden = true`, and any rule that sets `display`
+   outranks the UA stylesheet's [hidden] rule -- the fieldsets below set
+   display: grid, which without this shows every mode's fields at once. */
+[hidden] { display: none; }
+
+body {
+  margin: 0;
+  background: var(--bench);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--ui);
+  -webkit-text-size-adjust: 100%;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* --- labels ------------------------------------------------------------- */
+
+label, .group-label {
+  display: block;
+  margin: 0 0 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* --- status ------------------------------------------------------------- */
+
+#status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+#status-line {
+  margin: 0;
+  flex: 1 1 14rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A hollow dot until the link has actually been opened. Colour is never the
+   only signal -- the sentence beside it says the same thing in words. */
+#status-line::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.6em;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  vertical-align: 0.08em;
+}
+#status[data-state="ready"] #status-line { color: var(--accent); }
+#status[data-state="ready"] #status-line::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+#status[data-state="error"] #status-line { color: var(--alert); }
+#status[data-state="error"] #status-line::before { border-color: var(--alert); }
+
+#check {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+#check:hover { border-color: var(--ink); }
+#check:disabled { opacity: 0.45; cursor: default; }
+
+/* --- controls ----------------------------------------------------------- */
+
+input, textarea, select, button {
+  font: inherit;
+  font-size: 16px;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="file"],
+textarea,
+select {
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--ink);
+}
+textarea { resize: vertical; }
+input[type="file"] { padding: 0.5rem; }
+::placeholder { color: #9A9A8E; }
+
+/* Segmented controls: the mode tabs and the two exclusive pickers under them
+   share one treatment, because they are the same gesture at two scales. */
+#modes, .segmented {
+  display: flex;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#modes button, .segmented button {
+  flex: 1;
+  padding: 0.6rem 0.25rem;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+#modes button:last-child, .segmented button:last-child { border-right: 0; }
+#modes button:hover, .segmented button:hover { color: var(--ink); }
+
+#modes button[aria-selected="true"],
+.segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bench);
+}
+
+.segmented button { font-size: 0.9rem; padding: 0.45rem 0.25rem; }
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 1rem;
+}
+fieldset > label, fieldset > .group-label { margin-bottom: -0.6rem; }
+
+form#label {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* --- the preview: a strip of paper lying on the bench -------------------- */
+
+#preview {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* A machinist's dimension line, so 48 mm is stated rather than assumed. */
+#preview-width {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+#preview-width::before, #preview-width::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* The mask below clips to the border box, box-shadow included, so the lift has
+   to be a drop-shadow on the parent: filters apply to the already-masked
+   child, and the shadow then follows the scallops instead of squaring them. */
+#preview-lift {
+  margin: 0 0.6rem;
+  filter: drop-shadow(0 1px 0 rgba(25, 26, 22, 0.14))
+          drop-shadow(0 13px 13px rgba(25, 26, 22, 0.28));
+}
+
+#preview-sheet {
+  background: var(--paper);
+  padding: 0.75rem 0 0.9rem;
+  /* the scalloped bottom edge is where the label tears off the roll */
+  -webkit-mask-image: radial-gradient(circle 4px at 5px 100%, transparent 4px, #000 4.5px);
+  mask-image: radial-gradient(circle 4px at 5px 100%, transparent 4px, #000 4.5px);
+  -webkit-mask-size: 10px 100%;
+  mask-size: 10px 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+#preview-image {
+  display: block;
+  max-width: 88%;
+  margin: 0 auto;
+  image-rendering: pixelated;
+}
+
+#preview-caption {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Nothing rendered yet, or the render failed: no blank sheet to explain. */
+#preview[data-state="empty"] #preview-width,
+#preview[data-state="empty"] #preview-lift,
+#preview[data-state="error"] #preview-width,
+#preview[data-state="error"] #preview-lift { display: none; }
+#preview[data-state="error"] #preview-caption {
+  text-align: left;
+  color: var(--alert);
+}
+
+/* --- print -------------------------------------------------------------- */
+
+#allow-long {
+  display: none;
+  font-family: var(--ui);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--alert);
+}
+#allow-long:not([hidden]) { display: block; }
+#allow-long input { width: auto; margin-right: 0.4rem; }
+
+#print {
+  padding: 0.9rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--accent);
+  color: #EEF3F1;
+  font-weight: 600;
+  cursor: pointer;
+}
+#print:hover { background: #123E3A; }
+
+#result {
+  margin: 0;
+  min-height: 1.5em;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
